@@ -76,3 +76,20 @@ def test_same_link_attributes_pass(tmp_path):
                       en={"go": '<a href="/compute" target="_blank">Go</a>'})
     result = _run(script)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_dropped_bare_download_is_an_error(tmp_path):
+    # download is boolean: <a download> carries no ="...", so a translation
+    # dropping it (or writing target=_blank unquoted) used to pass unchecked
+    script = _fixture(tmp_path, {"go": '<a href="/f">Ir</a>'},
+                      en={"go": '<a href="/f" download>Go</a>'})
+    result = _run(script)
+    assert result.returncode == 1
+    assert "go HTML attributes differ" in result.stdout
+
+
+def test_bare_and_unquoted_attributes_pass_when_kept(tmp_path):
+    script = _fixture(tmp_path, {"go": '<a download target=_blank href="/f">Ir</a>'},
+                      en={"go": '<a href="/f" target="_blank" download="">Go</a>'})
+    result = _run(script)
+    assert result.returncode == 0, result.stdout + result.stderr
